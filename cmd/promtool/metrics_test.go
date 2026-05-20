@@ -32,7 +32,13 @@ func setupTestServer(t *testing.T, supportedTypes remoteapi.MessageTypes) (*http
 
 	store := &mockStorage{}
 	handler := remoteapi.NewWriteHandler(store, supportedTypes)
-	server := httptest.NewServer(handler)
+
+	mux := http.NewServeMux()
+	mux.Handle("/", handler)
+	mux.Handle("/custom/push", handler)
+	mux.Handle("/api/v1/write", handler)
+
+	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 
 	serverURL, err := url.Parse(server.URL)
@@ -58,6 +64,7 @@ func TestPushMetrics(t *testing.T) {
 		metricsData string
 		protoMsg    string
 		serverTypes remoteapi.MessageTypes
+		customPath  string
 	}{
 		{
 			name: "successful push with gauge metrics (V1)",
@@ -88,11 +95,21 @@ test_metric{label="value2"} 43.0
 			protoMsg:    "io.prometheus.write.v2.Request",
 			serverTypes: remoteapi.MessageTypes{remoteapi.WriteV2MessageType},
 		},
+		{
+			name:        "custom path (demonstrates current suffix behavior)",
+			metricsData: "test_metric 1\n",
+			protoMsg:    "prometheus.WriteRequest",
+			serverTypes: remoteapi.MessageTypes{remoteapi.WriteV1MessageType},
+			customPath:  "/custom/push",
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			_, store, serverURL := setupTestServer(t, tc.serverTypes)
+			if tc.customPath != "" {
+				serverURL.Path = tc.customPath
+			}
 			tmpFile := createMetricsFile(t, tc.metricsData)
 
 			status := PushMetrics(

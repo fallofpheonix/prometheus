@@ -36,6 +36,10 @@ func PushMetrics(url *url.URL, roundTripper http.RoundTripper, headers map[strin
 		return failureExitCode
 	}
 
+	if addressURL.Path == "" || addressURL.Path == "/" {
+		addressURL.Path = "/api/v1/write"
+	}
+
 	// Build HTTP client with custom transport for headers.
 	httpClient := &http.Client{
 		Transport: &setHeadersTransport{
