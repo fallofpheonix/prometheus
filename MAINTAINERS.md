@@ -14,7 +14,7 @@ Maintainers for specific parts of the codebase:
 * `cmd`
   * `promtool`: David Leadbeater (<dgl@dgl.cx> / @dgl)
 * `discovery`
-  * `hetzner`: (@jooola) (@apricote)
+  * `hetzner`: Jonas L. (<jooola@users.noreply.github.com> / @jooola), Julian Tölle (<49699333+apricote@users.noreply.github.com> / @apricote)
   * `k8s`: Frederic Branczyk (<fbranczyk@gmail.com> / @brancz), Pranshu Srivastava (<rexagod@gmail.com> / @rexagod)
   * `stackit`: Jan-Otto Kröpke (<mail@jkroepke.de> / @jkroepke)
   * `consul`: Mohammad Varmazyar (<mrvarmazyar@gmail.com> / @mrvarmazyar)
