@@ -1,9 +1,11 @@
 import {
   Accordion,
+  ActionIcon,
   Alert,
   Anchor,
   Badge,
   Card,
+  CopyButton,
   Group,
   Pagination,
   rem,
@@ -20,6 +22,8 @@ import {
 import {
   IconAlertTriangle,
   IconBell,
+  IconCheck,
+  IconCopy,
   IconHourglass,
   IconInfoCircle,
   IconRefresh,
@@ -47,9 +51,9 @@ import { useDebouncedValue, useLocalStorage } from "@mantine/hooks";
 import { KVSearch } from "@nexucis/kvsearch";
 import { StateMultiSelect } from "../components/StateMultiSelect";
 
-const kvSearch = new KVSearch<Rule>({
+const kvSearch = new KVSearch<Rule & { groupName: string; file: string }>({
   shouldSort: true,
-  indexedKeys: ["name", "labels", ["labels", /.*/]],
+  indexedKeys: ["name", "labels", ["labels", /.*/], "groupName", "file"],
 });
 
 type RulesPageData = {
@@ -61,16 +65,24 @@ const buildRulesPageData = (
   search: string,
   healthFilter: (string | null)[]
 ): RulesPageData => {
-  const groups = data.groups.map((group) => ({
-    ...group,
-    prefilterRulesCount: group.rules.length,
-    rules: (search === ""
-      ? group.rules
-      : kvSearch.filter(search, group.rules).map((value) => value.original)
-    ).filter(
-      (r) => healthFilter.length === 0 || healthFilter.includes(r.health)
-    ),
-  }));
+  const groups = data.groups.map((group) => {
+    const rulesWithGroupInfo = group.rules.map((r) => ({
+      ...r,
+      groupName: group.name,
+      file: group.file,
+    }));
+
+    const filteredRules = (search === ""
+      ? rulesWithGroupInfo
+      : kvSearch.filter(search, rulesWithGroupInfo).map((value) => value.original)
+    ).filter((r) => healthFilter.length === 0 || healthFilter.includes(r.health));
+
+    return {
+      ...group,
+      prefilterRulesCount: group.rules.length,
+      rules: filteredRules as Rule[],
+    };
+  });
 
   return { groups };
 };
@@ -265,6 +277,27 @@ export default function RulesPage() {
                               </Tooltip>
                             )}
                             <Text>{r.name}</Text>
+                            <CopyButton value={r.name}>
+                              {({ copied, copy }) => (
+                                <Tooltip label={copied ? "Copied" : "Copy rule name"} withArrow>
+                                  <ActionIcon
+                                    color={copied ? "teal" : "gray"}
+                                    variant="subtle"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      copy();
+                                    }}
+                                    size="sm"
+                                  >
+                                    {copied ? (
+                                      <IconCheck style={{ width: rem(16), height: rem(16) }} />
+                                    ) : (
+                                      <IconCopy style={{ width: rem(16), height: rem(16) }} />
+                                    )}
+                                  </ActionIcon>
+                                </Tooltip>
+                              )}
+                            </CopyButton>
                           </Group>
                           <Group gap="xs">
                             <Group gap="xs" wrap="wrap">
